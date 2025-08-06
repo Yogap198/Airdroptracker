@@ -1,0 +1,87 @@
+// Dashboard Web: Airdrop & Income Tracker import React, { useState, useEffect } from 'react'; import { Card, CardContent } from "@/components/ui/card"; import { Button } from "@/components/ui/button"; import { Input } from "@/components/ui/input"; import { Select, SelectItem } from "@/components/ui/select"; import { Table, TableHeader, TableRow, TableCell, TableBody } from "@/components/ui/table"; import { BarChart, Bar, XAxis, YAxis, Tooltip, Legend, LineChart, Line } from 'recharts';
+
+const incomeCategories = ["Quest", "Retro", "Depin", "Tesnet", "Paste", "Mini Apps", "Exchange", "Other"];
+
+const statusColors = { "Registered": "bg-pink-200", "Claimed": "bg-green-200", "Missed": "bg-red-200", };
+
+export default function Dashboard() { const [monthlyIncome, setMonthlyIncome] = useState([]); const [airdrops, setAirdrops] = useState([]); const [apiAirdrops, setApiAirdrops] = useState([]);
+
+useEffect(() => { fetch('https://pro-api.coinmarketcap.com/v1/cryptocurrency/airdrops', { headers: { 'X-CMC_PRO_API_KEY': '05b61e29-9e36-41d0-a6c1-39f5f3637cc3' } }) .then(res => res.json()) .then(data => { if (data.status.error_code === 0) { setApiAirdrops(data.data); } }); }, []);
+
+const addAirdropToTracker = (airdrop) => { setAirdrops(prev => [...prev, { project: airdrop.name, kategori: 'Unknown', status: 'Registered', date: airdrop.date || new Date().toISOString().slice(0, 10), wallet: '', source: airdrop.website || '', reward: 0, cost: 0, net: 0, }]); };
+
+return ( <div className="grid gap-6 p-6"> {/* Dashboard Bulanan /} <Card> <CardContent> <h2 className="text-xl font-bold mb-4">Dashboard Bulanan</h2> {/ Form Input + Table Income /} {/ Chart Income Bulanan */} <BarChart width={600} height={300} data={monthlyIncome}> <XAxis dataKey="kategori" /> <YAxis /> <Tooltip /> <Legend /> <Bar dataKey="net" fill="#8884d8" /> </BarChart> </CardContent> </Card>
+
+{/* Airdrop Tracker */}
+  <Card>
+    <CardContent>
+      <h2 className="text-xl font-bold mb-4">Airdrop Tracker</h2>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableCell>Project</TableCell>
+            <TableCell>Kategori</TableCell>
+            <TableCell>Status</TableCell>
+            <TableCell>Date</TableCell>
+            <TableCell>Wallet</TableCell>
+            <TableCell>Source</TableCell>
+            <TableCell>Reward</TableCell>
+            <TableCell>Cost</TableCell>
+            <TableCell>Net</TableCell>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {airdrops.map((item, idx) => (
+            <TableRow key={idx} className={statusColors[item.status] || ''}>
+              <TableCell>{item.project}</TableCell>
+              <TableCell>{item.kategori}</TableCell>
+              <TableCell>{item.status}</TableCell>
+              <TableCell>{item.date}</TableCell>
+              <TableCell>{item.wallet}</TableCell>
+              <TableCell><a href={item.source} target="_blank" rel="noopener noreferrer">Link</a></TableCell>
+              <TableCell>{item.reward}</TableCell>
+              <TableCell>{item.cost}</TableCell>
+              <TableCell>{item.reward - item.cost}</TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </CardContent>
+  </Card>
+
+  {/* Ringkasan Tahunan */}
+  <Card>
+    <CardContent>
+      <h2 className="text-xl font-bold mb-4">Ringkasan Tahunan</h2>
+      <LineChart width={600} height={300} data={monthlyIncome}>
+        <XAxis dataKey="bulan" />
+        <YAxis />
+        <Tooltip />
+        <Legend />
+        <Line type="monotone" dataKey="reward" stroke="#82ca9d" />
+        <Line type="monotone" dataKey="cost" stroke="#ff6961" />
+      </LineChart>
+    </CardContent>
+  </Card>
+
+  {/* Airdrop dari API */}
+  <Card>
+    <CardContent>
+      <h2 className="text-xl font-bold mb-4">Airdrop Terbaru (CoinMarketCap)</h2>
+      <ul className="space-y-2">
+        {apiAirdrops.map((airdrop, idx) => (
+          <li key={idx} className="border p-2 rounded flex justify-between items-center">
+            <div>
+              <p className="font-semibold">{airdrop.name}</p>
+              <a href={airdrop.website} className="text-blue-500" target="_blank" rel="noopener noreferrer">{airdrop.website}</a>
+            </div>
+            <Button onClick={() => addAirdropToTracker(airdrop)}>Add to My Tracker</Button>
+          </li>
+        ))}
+      </ul>
+    </CardContent>
+  </Card>
+</div>
+
+); }
+
